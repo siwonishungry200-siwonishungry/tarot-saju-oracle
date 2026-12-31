@@ -288,9 +288,10 @@ em{font-style:normal}
 .form .btn{margin-top:4px}
 .bd3{display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px; margin-top:8px}
 .bd3 .inp{min-width:0; padding-left:10px; padding-right:28px; font-size:15px; background-position:right 10px center}
-.bfree{font-size:15px}
-.calRow{display:flex; align-items:center; gap:8px; margin-bottom:12px}
-.calSeg{flex:1; margin:0; min-width:0}
+.calRow{display:flex; align-items:center; gap:8px; margin-bottom:14px}
+.calSeg{flex:1; margin:0; min-width:0; border:1px solid var(--line2); box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.calSeg button{font-size:15px; font-weight:600; color:var(--ivory); opacity:.78}
+.calSeg button.on{opacity:1; color:#1b1533; background:linear-gradient(180deg,#f6e4bf,#dcb97c); box-shadow:0 2px 10px rgba(227,198,144,.28), inset 0 1px 0 rgba(255,255,255,.45)}
 .leapChk{display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:rgba(10,14,36,.66); font-size:13.5px; color:var(--ivory); cursor:pointer; white-space:nowrap}
 .leapChk input{width:18px; height:18px; accent-color:var(--gold); margin:0}
 .calBadge{margin-top:14px; padding:10px 12px; border-radius:12px; border:1px solid var(--line2); background:linear-gradient(180deg, rgba(227,198,144,.14), rgba(227,198,144,.04)); font-size:13px; color:var(--gold2); line-height:1.5; word-break:keep-all}
@@ -549,7 +550,6 @@ em{font-style:normal}
         </div>
         <div class="frow">
           <span class="flabel" id="bdLabel">생년월일</span>
-          <input class="inp bfree" type="text" id="birthDateFree" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="또는 8자리 숫자로 바로 입력 (예: 20040512)" aria-labelledby="bdLabel">
           <div class="bd3" role="group" aria-labelledby="bdLabel">
             <select class="inp sel" id="birthYear" aria-label="태어난 해"></select>
             <select class="inp sel" id="birthMonth" aria-label="태어난 달"></select>
@@ -2976,7 +2976,7 @@ function moonD(p, r) {
     }
   }
 
-  /* ── 생년월일: 양력/음력 토글 · 년·월·일 3칸 드롭다운 · 자유 입력 ── */
+  /* ── 생년월일: 양력/음력 토글 · 년·월·일 3칸 드롭다운 ── */
   function bdDayMax(y, m) {
     if (sajuCalMode === 'lunar') {
       if (!m || !y) return 30;
@@ -3009,12 +3009,11 @@ function moonD(p, r) {
     return y + '-' + pad2(parseInt(m, 10)) + '-' + pad2(parseInt(d, 10));
   }
 
-  function bdSetSelects(y, m, d, withFree) {
+  function bdSetSelects(y, m, d) {
     $('birthYear').value = String(y);
     $('birthMonth').value = String(m);
     bdFillDays(d);
     $('birthDay').value = String(d);
-    if (withFree) $('birthDateFree').value = y + '-' + pad2(m) + '-' + pad2(d);
   }
 
   function bdIsFuture(y, m, d) {
@@ -3088,38 +3087,9 @@ function moonD(p, r) {
 
   function bdCommit() {
     var iso = bdIsoFromSelects();
-    var free = $('birthDateFree');
-    if (!iso) { free.value = ''; bdResetOut(); return; }
+    if (!iso) { bdResetOut(); return; }
     if (!bdSaveSelection(true)) { bdResetOut(); return; }
-    free.value = iso;
     runSaju(false);
-  }
-
-  function bdApplyFree() {
-    var raw = $('birthDateFree').value;
-    if (sajuCalMode === 'lunar') {
-      var lp = parseLooseYmd(raw);
-      if (!lp) return false;
-      var leap = $('birthLeap').checked;
-      var lcv = lunarToSolar(lp.y, lp.m, lp.d, leap);
-      if (!lcv || bdIsFuture(lcv.y, lcv.m, lcv.d)) return false;
-      bdSetSelects(lp.y, lp.m, lp.d, false);
-      save('oracle.birthDate', lcv.iso);
-      save('oracle.birthCal', 'lunar');
-      save('oracle.birthLeap', leap ? '1' : '0');
-      save('oracle.birthLunar', lp.y + '-' + pad2(lp.m) + '-' + pad2(lp.d));
-      runSaju(false);
-      return true;
-    }
-    var p = parseLooseBirthDate(raw);
-    if (!p) return false;
-    bdSetSelects(p.y, p.m, p.d, false);
-    save('oracle.birthDate', p.iso);
-    save('oracle.birthCal', 'solar');
-    remove('oracle.birthLeap');
-    remove('oracle.birthLunar');
-    runSaju(false);
-    return true;
   }
 
   function runSaju(scroll) {
@@ -3185,7 +3155,7 @@ function moonD(p, r) {
         sajuCalMode = 'lunar';
         $('birthLeap').checked = load('oracle.birthLeap') === '1';
         renderCalMode();
-        bdSetSelects(lp0.y, lp0.m, lp0.d, true);
+        bdSetSelects(lp0.y, lp0.m, lp0.d);
         bdUpdateLunarHint();
         restored = true;
       }
@@ -3197,7 +3167,7 @@ function moonD(p, r) {
         var qy = parseInt(q0[0], 10), qm = parseInt(q0[1], 10), qd = parseInt(q0[2], 10);
         if (qy >= 1920 && qm >= 1 && qm <= 12 && qd >= 1 && qd <= daysInMonth(qy, qm)) pd = { y: qy, m: qm, d: qd };
       }
-      if (pd) bdSetSelects(pd.y, pd.m, pd.d, true);
+      if (pd) bdSetSelects(pd.y, pd.m, pd.d);
     }
     var unk = load('oracle.birthUnknown');
     var t0 = load('oracle.birthTime');
@@ -3246,39 +3216,6 @@ function moonD(p, r) {
       bdFillDays(0); bdUpdateLunarHint(); bdCommit();
     });
     ds.addEventListener('change', bdCommit);
-
-    /* 자유 입력: 8자리·점·하이픈·슬래시·한글·YYMMDD 모두 파싱 */
-    var free = $('birthDateFree');
-    var freeT = null;
-    free.addEventListener('input', function () {
-      clearTimeout(freeT);
-      var raw = free.value.trim();
-      if (!raw) return;
-      if (/^\d{6}$/.test(raw)) freeT = setTimeout(function () { bdApplyFree(); }, 650);
-      else freeT = setTimeout(function () { bdApplyFree(); }, 300);
-    });
-    function freeCommit() {
-      clearTimeout(freeT);
-      var raw = free.value.trim();
-      if (!raw) return;
-      if (bdApplyFree()) { free.value = bdIsoFromSelects(); return; }
-      if (sajuCalMode === 'lunar') {
-        var lp = parseLooseYmd(raw);
-        if (lp) {
-          var lcv = lunarToSolar(lp.y, lp.m, lp.d, $('birthLeap').checked);
-          if (lcv && bdIsFuture(lcv.y, lcv.m, lcv.d)) { toast('아직 오지 않은 날짜예요'); return; }
-          var lm3 = lunarLeapMonth(lp.y);
-          if ($('birthLeap').checked && lm3 !== lp.m) toast(lm3 ? (lp.y + '년 윤달은 ' + lm3 + '월이에요') : (lp.y + '년에는 윤달이 없어요'));
-          else toast('음력 ' + lp.m + '월은 ' + (lunarMonthDays(lp.y, lp.m, false) || 29) + '일까지 있어요');
-          return;
-        }
-      }
-      toast('날짜를 알아보지 못했어요 — 아래에서 년·월·일을 골라 주세요');
-    }
-    free.addEventListener('change', freeCommit);
-    free.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); freeCommit(); try { free.blur(); } catch (e) {} }
-    });
 
     sel.addEventListener('change', function () {
       var v = sel.value;
@@ -3589,6 +3526,15 @@ function moonD(p, r) {
   if (!('serviceWorker' in navigator)) return;
   var okProto = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!okProto) return;
+  /* 새 서비스워커가 이 페이지를 넘겨받으면(새 버전 배포) 딱 한 번 새로고침해 최신 화면을 띄운다 */
+  var hadCtrl = !!navigator.serviceWorker.controller;
+  var didReload = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadCtrl) { hadCtrl = true; return; }
+    if (didReload) return;
+    didReload = true;
+    location.reload();
+  });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function () {});
   });
