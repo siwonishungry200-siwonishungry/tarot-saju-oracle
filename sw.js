@@ -2,8 +2,8 @@
    · 첫 방문: 모든 파일을 캐시에 저장
    · HTML 페이지(./ · index.html): network-first — 온라인이면 항상 최신본을 받고, 오프라인일 때만 캐시로 연다
    · 그 밖의 정적 파일: 캐시 우선, 없으면 네트워크 → 받은 것은 캐시에 저장
-   · 버전을 올리고 싶으면 CACHE 이름의 v2.3를 바꾸면 된다. */
-const CACHE = 'dalbit-oracle-v2.3';
+   · 버전을 올리고 싶으면 CACHE 이름의 v2.4를 바꾸면 된다. */
+const CACHE = 'dalbit-oracle-v2.4';
 const SCOPE = new URL('./', self.location.href).href;
 const ASSETS = [
   '', 'index.html', 'manifest.webmanifest', 'privacy.html',
